@@ -1,7 +1,6 @@
-
 import { auth, clearSession } from './store'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
 export async function api(path, { method = 'GET', body, raw = false } = {}) {
   const headers = {}
@@ -16,19 +15,18 @@ export async function api(path, { method = 'GET', body, raw = false } = {}) {
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
 
-  const res = await fetch(`${API_BASE_URL}/api/v1${normalizedPath}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  })
-
-  if (res.status === 401 && path !== '/auth/login') {
-    clearSession()
-
-    if (location.pathname !== '/login') {
-      location.href = '/login'
+  const res = await fetch(
+    `${API_BASE_URL}/api/v1${normalizedPath}`,
+    {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     }
+  )
 
+  if (res.status === 401 && normalizedPath !== '/auth/login') {
+    clearSession()
+    if (location.pathname !== '/login') location.href = '/login'
     throw new Error('Sesi berakhir. Silakan masuk kembali.')
   }
 
@@ -37,15 +35,11 @@ export async function api(path, { method = 'GET', body, raw = false } = {}) {
 
     try {
       const data = await res.json()
-
-      if (typeof data.detail === 'string') {
-        msg = data.detail
-      } else if (Array.isArray(data.detail)) {
+      if (typeof data.detail === 'string') msg = data.detail
+      else if (Array.isArray(data.detail)) {
         msg = data.detail.map((d) => d.msg).join(', ')
       }
-    } catch {
-      /* respons bukan JSON */
-    }
+    } catch {}
 
     throw new Error(msg)
   }
@@ -63,7 +57,6 @@ export async function download(path, filename) {
   const a = document.createElement('a')
   a.href = url
   a.download = filename
-
   document.body.appendChild(a)
   a.click()
   a.remove()
